@@ -1,6 +1,6 @@
 # 🚀 AM Premium Creator
 
-Platform web premium untuk **AM (Alight Motion) Premium Accounts** — generator akun, auto-generator email bulk, manajemen API key, chat global, dan panel admin. Tampilan modern dengan theme **Light / Dark Premium**, glassmorphism, dan animasi halus.
+Platform web premium untuk **AM (Alight Motion) Premium Accounts** — generator akun, auto-generator email bulk, manajemen API key, chat global, dan panel admin. Tampilan modern dengan theme **Light / Dark Premium**, glassmorphism, dan animasi halus..
 
 Website: [https://am.alwayscodex.my.id](https://am.alwayscodex.my.id)
 
