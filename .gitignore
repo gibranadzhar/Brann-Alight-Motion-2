@@ -23,3 +23,8 @@ data/*
 # Local merchant / session secrets
 gopay/token.txt
 canva_session.json
+
+gopay/tokens.json
+gopay/data/
+serviceAccountKey.json
+*serviceAccountKey*.json
