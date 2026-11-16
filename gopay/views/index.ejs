@@ -9,12 +9,21 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700;900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('merchantTheme') || 'neobrutalism';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
     <style>
-        :root {
+        :root, [data-theme="neobrutalism"], [data-theme="light"] {
             --bg-deep: #FDF6E9;
+            --bg-overlay: rgba(253, 246, 233, 0.86);
             --card-bg: #FFFFFF;
+            --nav-bg: #FFFFFF;
             --ink: #0A0A0A;
             --text-secondary: #45403A;
+            --text-muted: #52525B;
             --accent-cyan: #2B5FFF;
             --accent-magenta: #FF3EA5;
             --accent-emerald: #00C853;
@@ -25,6 +34,86 @@
             --terminal-bg: #0A0A0A;
             --terminal-text: #6CFFB0;
             --shadow-color: #0A0A0A;
+        }
+
+        [data-theme="cyberpunk"] {
+            --bg-deep: #0B0D17;
+            --bg-overlay: rgba(11, 13, 23, 0.92);
+            --card-bg: #141729;
+            --nav-bg: #141729;
+            --ink: #00FFCC;
+            --text-secondary: #CBD5E1;
+            --text-muted: #94A3B8;
+            --accent-cyan: #00F0FF;
+            --accent-magenta: #FF007F;
+            --accent-emerald: #00FF66;
+            --accent-amber: #FF9900;
+            --accent-blue: #7000FF;
+            --accent-rose: #FF0055;
+            --accent-yellow: #FFE600;
+            --terminal-bg: #05060A;
+            --terminal-text: #00FFCC;
+            --shadow-color: #FF007F;
+        }
+
+        [data-theme="dark"] {
+            --bg-deep: #121214;
+            --bg-overlay: rgba(18, 18, 20, 0.90);
+            --card-bg: #1E1E22;
+            --nav-bg: #1E1E22;
+            --ink: #F4F4F5;
+            --text-secondary: #D4D4D8;
+            --text-muted: #A1A1AA;
+            --accent-cyan: #38BDF8;
+            --accent-magenta: #F472B6;
+            --accent-emerald: #34D399;
+            --accent-amber: #FBBF24;
+            --accent-blue: #60A5FA;
+            --accent-rose: #F87171;
+            --accent-yellow: #FACC15;
+            --terminal-bg: #09090B;
+            --terminal-text: #4ADE80;
+            --shadow-color: #000000;
+        }
+
+        [data-theme="emerald"] {
+            --bg-deep: #051A14;
+            --bg-overlay: rgba(5, 26, 20, 0.92);
+            --card-bg: #0C2E24;
+            --nav-bg: #0C2E24;
+            --ink: #A7F3D0;
+            --text-secondary: #6EE7B7;
+            --text-muted: #34D399;
+            --accent-cyan: #06B6D4;
+            --accent-magenta: #F43F5E;
+            --accent-emerald: #10B981;
+            --accent-amber: #F59E0B;
+            --accent-blue: #3B82F6;
+            --accent-rose: #EF4444;
+            --accent-yellow: #34D399;
+            --terminal-bg: #02120D;
+            --terminal-text: #34D399;
+            --shadow-color: #064E3B;
+        }
+
+        [data-theme="purple"] {
+            --bg-deep: #130924;
+            --bg-overlay: rgba(19, 9, 36, 0.92);
+            --card-bg: #1F1138;
+            --nav-bg: #1F1138;
+            --ink: #E9D5FF;
+            --text-secondary: #D8B4FE;
+            --text-muted: #C084FC;
+            --accent-cyan: #38BDF8;
+            --accent-magenta: #D946EF;
+            --accent-emerald: #10B981;
+            --accent-amber: #F59E0B;
+            --accent-blue: #8B5CF6;
+            --accent-rose: #F43F5E;
+            --accent-yellow: #F59E0B;
+            --terminal-bg: #0A0414;
+            --terminal-text: #F0ABFC;
+            --shadow-color: #581C87;
         }
 
         * {
@@ -51,7 +140,7 @@
             content: '';
             position: fixed;
             inset: 0;
-            background-color: rgba(253, 246, 233, 0.86);
+            background-color: var(--bg-overlay);
             pointer-events: none;
             z-index: -1;
         }
@@ -451,18 +540,37 @@
 </head>    
 <body class="antialiased">    
     
-    <nav class="sticky top-0 z-50 w-full" style="background: #FFFFFF; border-bottom: 3px solid var(--ink);">    
+    <nav class="sticky top-0 z-50 w-full" style="background: var(--nav-bg); border-bottom: 3px solid var(--ink); transition: background 0.2s ease;">    
         <div class="max-w-6xl mx-auto px-5 md:px-8 h-20 flex items-center justify-between">    
             <div class="flex items-center gap-4">    
                 <div class="w-11 h-11 flex items-center justify-center" style="background: var(--accent-yellow); border: 3px solid var(--ink); border-radius: 4px; box-shadow: 4px 4px 0 0 var(--shadow-color);">    
                     <i data-lucide="terminal" class="w-6 h-6 text-black"></i>    
                 </div>    
-                <span class="font-black text-2xl tracking-tight text-black">    
-                    GoMerch <span style="background: var(--accent-magenta); padding: 0 8px; border: 2px solid var(--ink); border-radius: 4px; display: inline-block;">API Explorer</span>    
+                <span class="font-black text-2xl tracking-tight" style="color: var(--ink);">    
+                    GoMerch <span style="background: var(--accent-magenta); color: #FFFFFF; padding: 0 8px; border: 2px solid var(--ink); border-radius: 4px; display: inline-block;">API Explorer</span>    
                 </span>    
             </div>    
-            <div class="flex items-center gap-4">    
-                <div class="hidden sm:flex items-center gap-2 px-4 py-2" style="background: var(--accent-emerald); border: 2.5px solid var(--ink); border-radius: 4px;">    
+            <div class="flex items-center gap-3 sm:gap-4">    
+                <!-- Theme Switcher Dropdown -->
+                <div class="relative flex items-center gap-2 px-3 py-1.5" style="background: var(--card-bg); border: 2.5px solid var(--ink); border-radius: 4px; box-shadow: 3px 3px 0 0 var(--shadow-color);">
+                    <i data-lucide="palette" class="w-4 h-4" style="color: var(--ink);"></i>
+                    <select id="themeSelect" onchange="changeTheme(this.value)" class="bg-transparent font-extrabold text-xs uppercase cursor-pointer outline-none" style="color: var(--ink);">
+                        <option value="neobrutalism" style="background: #FFFFFF; color: #0A0A0A;">⚡ Yellow Brutal</option>
+                        <option value="cyberpunk" style="background: #141729; color: #00FFCC;">🌆 Cyberpunk</option>
+                        <option value="dark" style="background: #1E1E22; color: #F4F4F5;">🌙 Midnight Dark</option>
+                        <option value="emerald" style="background: #0C2E24; color: #A7F3D0;">🌲 Emerald Matrix</option>
+                        <option value="purple" style="background: #1F1138; color: #E9D5FF;">🔮 Purple VIP</option>
+                    </select>
+                </div>
+
+                
+                <!-- Firebase Cloud Badge -->
+                <div id="firebaseBadge" class="hidden sm:flex items-center gap-2 px-3 py-1.5" style="background: #FFF3C4; border: 2.5px solid var(--ink); border-radius: 4px; box-shadow: 3px 3px 0 0 var(--shadow-color); cursor: default;">
+                    <span id="firebaseDot" class="w-2.5 h-2.5 rounded-full" style="background: #F59E0B;"></span>
+                    <span id="firebaseText" class="text-[0.7rem] font-black uppercase tracking-wider" style="color: var(--ink);">Checking Cloud...</span>
+                </div>
+
+                <div class="hidden sm:flex items-center gap-2 px-4 py-2" style="background: var(--accent-emerald); border: 2.5px solid var(--ink); border-radius: 4px; box-shadow: 3px 3px 0 0 var(--shadow-color);">    
                     <span class="relative flex h-3 w-3">    
                         <span class="animate-ping absolute inline-flex h-full w-full rounded-full" style="background: var(--ink); opacity: 0.5;"></span>    
                         <span class="relative inline-flex rounded-full h-3 w-3" style="background: var(--ink);"></span>    
@@ -546,8 +654,9 @@
                     <div class="w-full lg:w-1/2 space-y-4 flex flex-col">    
                         <div class="glass-input flex items-center px-5">    
                             <span class="param-label min-w-[60px] text-blue-700">phone=</span>    
-                            <input type="text" id="param-auth-otp-phone" placeholder="628xxxxxxxx" class="w-full bg-transparent outline-none py-5 text-lg">    
-                        </div>    
+                            <input type="text" id="param-auth-otp-phone" placeholder="08xxxxxxxx / 628xxxxxxxx" class="w-full bg-transparent outline-none py-5 text-lg">    
+                        </div>
+                        <p class="text-[11px] text-gray-500 font-medium">💡 Bisa pakai 08xxx atau 628xxx. Kode OTP dapat masuk ke <b>SMS</b> atau <b>WhatsApp resmi Gojek</b>.</p>    
                         <button onclick="runApiTest('/auth/otp', {phone: getVal('param-auth-otp-phone')}, 'res-otp')" class="btn-primary mt-auto py-5">    
                             <i data-lucide="play" class="w-5 h-5"></i> <span>Jalankan</span>    
                         </button>    
@@ -1111,7 +1220,12 @@ console.log(data.data); // Array data mutasi QRIS valid</pre>
                 });
                 const data = await res.json();
                 if (data.success) {
-                    showToast('✅ Token GoPay berhasil disimpan!', '✅');
+                    localStorage.setItem('merchantGoPayTokens', JSON.stringify({
+                        accessToken,
+                        refreshToken,
+                        savedAt: Date.now()
+                    }));
+                    showToast('✅ Token GoPay berhasil disimpan & sesi aktif permanen!', '✅');
                     document.getElementById('userAccessTokenInput').value = '';
                     document.getElementById('userRefreshTokenInput').value = '';
                     fetchUserKeyInfo(apikey);
@@ -1395,21 +1509,114 @@ console.log(data.data); // Array data mutasi QRIS valid</pre>
             resEl.innerText = "// Loading...";    
             resEl.style.color = '#fbbf24';    
             try {    
+                // Jika sedang verifikasi OTP, otomatis sertakan apikey aktif
+                if (endpoint === '/auth/verify') {
+                    const activeKey = localStorage.getItem('merchantApiKey');
+                    if (activeKey && !params.apikey) params.apikey = activeKey;
+                }
+
                 const res = await fetchGET(endpoint, params);    
                 resEl.style.color = res.error_type === "Network / CORS Error" ? '#f87171' : '#b4f0c8';    
                 resEl.innerText = JSON.stringify(res, null, 2);    
+
+                // Otomatis simpan token ke browser cache bila verifikasi OTP berhasil!
+                if (endpoint === '/auth/verify' && res.success && res.data) {
+                    const acc = res.data.access_token || res.data.data?.access_token;
+                    const ref = res.data.refresh_token || res.data.data?.refresh_token;
+                    if (acc && ref) {
+                        localStorage.setItem('merchantGoPayTokens', JSON.stringify({
+                            accessToken: acc,
+                            refreshToken: ref,
+                            savedAt: Date.now()
+                        }));
+                        showToast('🎉 Sesi GoPay otomatis tersimpan & aktif permanen!', '✅');
+                        const activeKey = localStorage.getItem('merchantApiKey');
+                        if (activeKey) fetchUserKeyInfo(activeKey);
+                    }
+                }
             } catch (e) {    
                 resEl.style.color = '#f87171';    
                 resEl.innerText = "// Error:\n" + e.message;    
             }    
         }    
     
+        function changeTheme(themeName) {
+            document.documentElement.setAttribute('data-theme', themeName);
+            localStorage.setItem('merchantTheme', themeName);
+            const themeSelect = document.getElementById('themeSelect');
+            if (themeSelect) themeSelect.value = themeName;
+            showToast(`Tema diubah: ${themeName.toUpperCase()}`, '🎨');
+        }
+
+        // Auto-Restore Session if Server was rebooted / memory wiped
+        
+        async function checkFirebaseStatus() {
+            try {
+                const res = await fetch('/api/firebase/status');
+                const data = await res.json();
+                const badge = document.getElementById('firebaseBadge');
+                const dot = document.getElementById('firebaseDot');
+                const text = document.getElementById('firebaseText');
+                if (!badge || !dot || !text) return;
+
+                if (data.connected) {
+                    badge.style.background = '#A8F2C0';
+                    dot.style.background = '#10B981';
+                    text.innerText = '🔥 Cloud Firestore (' + (data.projectId || 'Connected') + ')';
+                } else {
+                    badge.style.background = '#FED7AA';
+                    dot.style.background = '#F97316';
+                    text.innerText = '☁️ Local Disk Storage';
+                }
+            } catch (e) {
+                console.warn('Firebase status check failed:', e);
+            }
+        }
+
+        async function autoRestoreSessionIfWiped() {
+            try {
+                const cachedTokensStr = localStorage.getItem('merchantGoPayTokens');
+                if (!cachedTokensStr) return;
+                const cached = JSON.parse(cachedTokensStr);
+                if (!cached.accessToken || !cached.refreshToken) return;
+
+                const statusRes = await fetch('/api/auth/token-status');
+                const statusData = await statusRes.json();
+
+                // Jika server kehilangan token (misal sehabis restart container), pulihkan otomatis dari cache browser!
+                if (!statusData.hasTokens) {
+                    console.log('🔄 Server baru aktif. Memulihkan token GoPay dari browser cache...');
+                    const res = await fetch('/api/auth/restore-tokens', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            accessToken: cached.accessToken,
+                            refreshToken: cached.refreshToken,
+                            apikey: localStorage.getItem('merchantApiKey')
+                        })
+                    });
+                    const rData = await res.json();
+                    if (rData.success) {
+                        showToast('⚡ Sesi GoPay otomatis aktif kembali tanpa perlu OTP!', '🚀');
+                        const activeKey = localStorage.getItem('merchantApiKey');
+                        if (activeKey) fetchUserKeyInfo(activeKey);
+                    }
+                }
+            } catch (e) {
+                console.warn('Auto-restore session check error:', e);
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {    
             lucide.createIcons();
+            const savedTheme = localStorage.getItem('merchantTheme') || 'neobrutalism';
+            changeTheme(savedTheme);
             const savedKey = localStorage.getItem('merchantApiKey');
             if (savedKey) {
                 updateActiveKeyUI(savedKey);
             }
+            autoRestoreSessionIfWiped();
+            checkFirebaseStatus();
         });    
         const observer = new MutationObserver(() => { lucide.createIcons(); });    
         observer.observe(document.getElementById('toast'), { childList: true, subtree: true });    

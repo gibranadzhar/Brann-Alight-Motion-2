@@ -6,6 +6,7 @@ const fetch = (...args) => import("node-fetch").then(({ default: fetch }) => fet
 const FormData = require("form-data");
 const session = require('express-session');
 const tokenManager = require('./tokenManager');
+const firebaseManager = require('./firebase');
 const apiKeyManager = require('./apiKeyManager');
 
 const app = express();
@@ -33,6 +34,12 @@ app.set('views', path.join(__dirname, 'views'));
     const PASSWORD = process.env.ADMIN_PASSWORD || 'Akunff+62';
     await tokenManager.setPassword(PASSWORD);
     console.log('✅ Admin password initialized (default|env).');
+  }
+
+  // 0. Sinkronisasi data dari Cloud Firestore jika terhubung
+  if (firebaseManager.isReady()) {
+    await tokenManager.syncFromCloud();
+    await apiKeyManager.syncFromFirebase();
   }
 
   // 1. Cek & aktifkan token Owner bila tersimpan di disk
@@ -280,12 +287,57 @@ app.post('/api/auth/apikeys/delete', (req, res) => {
 app.get('/auth/otp', async (req, res) => {
     try {
         let phone = req.query.phone;
-        if (!phone) return res.status(400).json({ success: false, error: 'phone wajib diisi' });
-        if (phone.startsWith("62")) phone = phone.slice(2)
-        const data = await sdk.requestOtp(phone);
-        res.json({ success: true, data: { otp_token: data.data.otp_token, message: "Kode OTP Berhasil Dikirim Via SMS" } });
+        if (!phone) {
+            return res.status(400).json({ 
+                success: false, 
+                error: 'Parameter phone wajib diisi (contoh: 08123456789 atau 628123456789)' 
+            });
+        }
+        
+        const cleanPhone = sdk.cleanPhoneNumber(phone);
+        if (!cleanPhone || cleanPhone.length < 8) {
+            return res.status(400).json({ 
+                success: false, 
+                error: 'Format nomor HP tidak valid! Masukkan nomor yang benar (contoh: 08123456789)' 
+            });
+        }
+
+        const data = await sdk.requestOtp(cleanPhone);
+        const otpData = data?.data || {};
+
+        res.json({ 
+            success: true, 
+            data: { 
+                otp_token: otpData.otp_token,
+                formatted_phone: '+62' + cleanPhone,
+                channel: otpData.next_state?.state || 'sms',
+                expires_in_seconds: otpData.otp_expires_in || 720,
+                cooldown_seconds: otpData.next_state?.timer_in_seconds || 120,
+                message: 'Kode OTP Berhasil Dikirim! Periksa SMS dan WhatsApp resmi Gojek Anda.' 
+            } 
+        });
     } catch (e) {
-        res.status(400).json({ success: false, error: e.response?.data || e.message });
+        const errorData = e.response?.data;
+        let userMessage = e.message;
+
+        if (errorData?.errors && errorData.errors.length > 0) {
+            const errObj = errorData.errors[0];
+            if (errObj.code?.includes('rate_limit') || errObj.code?.includes('too_many')) {
+                userMessage = 'Terlalu sering meminta OTP! Harap tunggu 2-5 menit sebelum meminta OTP kembali (limitasi Gojek).';
+            } else if (errObj.code?.includes('missing_field') || errObj.code?.includes('validation')) {
+                userMessage = 'Nomor HP tidak valid menurut Gojek. Pastikan nomor sudah benar dan terdaftar di akun Gojek/GoBiz.';
+            } else if (errObj.code?.includes('blocked') || errObj.code?.includes('suspended')) {
+                userMessage = 'Nomor HP ini diblokir sementara oleh Gojek karena aktivitas mencurigakan.';
+            } else {
+                userMessage = errObj.message || userMessage;
+            }
+        }
+
+        res.status(400).json({ 
+            success: false, 
+            error: userMessage,
+            details: errorData || null
+        });
     }
 });
 
@@ -340,6 +392,65 @@ app.get('/auth/verify', async (req, res) => {
         }
         res.status(400).json({ success: false, error: userMessage, details: errorData || null });
     }
+});
+
+
+// Cek Status Koneksi Firebase Cloud
+app.get('/api/firebase/status', (req, res) => {
+  res.json({
+    success: true,
+    connected: firebaseManager.isReady(),
+    projectId: firebaseManager.projectId || null,
+    databaseURL: firebaseManager.databaseURL || null,
+    mode: firebaseManager.isReady() ? 'Firebase Cloud (Persistent)' : 'Local File Fallback'
+  });
+});
+
+// Setup / Update Firebase Service Account via Web / API
+app.post('/api/firebase/setup', async (req, res) => {
+  if (!req.session || !req.session.passwordVerified) {
+    return res.status(401).json({ success: false, error: 'Unauthorized. Masukkan password admin terlebih dahulu.' });
+  }
+  try {
+    const { serviceAccount, databaseURL } = req.body;
+    if (!serviceAccount) {
+      return res.status(400).json({ success: false, error: 'serviceAccount (JSON object atau string) wajib diisi!' });
+    }
+
+    let parsed = serviceAccount;
+    if (typeof serviceAccount === 'string') {
+      parsed = JSON.parse(serviceAccount.trim());
+    }
+
+    if (!parsed.project_id || !parsed.private_key || !parsed.client_email) {
+      return res.status(400).json({ success: false, error: 'Format Service Account tidak valid. Harus memiliki project_id, client_email, dan private_key.' });
+    }
+
+    // Tulis ke serviceAccountKey.json
+    const keyPath = path.join(__dirname, 'serviceAccountKey.json');
+    fs.writeFileSync(keyPath, JSON.stringify(parsed, null, 2), 'utf8');
+
+    // Re-inisialisasi Firebase
+    firebaseManager.init({ serviceAccount: parsed, databaseURL: databaseURL || null });
+
+    if (firebaseManager.isReady()) {
+      // Langsung sinkronkan token & apikey yang ada ke cloud
+      if (tokenManager.hasTokens()) {
+        await firebaseManager.saveTokens(tokenManager.getTokens());
+      }
+      await firebaseManager.saveApiKeys(apiKeyManager.getAll());
+
+      return res.json({
+        success: true,
+        message: `🎉 Firebase Cloud Firestore berhasil terhubung ke project '${firebaseManager.projectId}'! Data sesi & API Key otomatis tersinkronisasi ke cloud.`,
+        projectId: firebaseManager.projectId
+      });
+    } else {
+      return res.status(500).json({ success: false, error: 'Gagal menginisialisasi Firebase dengan kredensial yang diberikan.' });
+    }
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 // Auto-Restore Tokens dari Browser Cache (Saat Server Baru Selesai Reboot/Redeploy)
@@ -567,6 +678,16 @@ const handleAutoHistory = async (req, res) => {
             });
         }
 
+        // Proactively ensure valid token before API call
+        if (reqApiKey && apiKeyManager.isValid(reqApiKey)) {
+            await apiKeyManager.ensureValidToken(sdk, reqApiKey);
+            const freshTokens = apiKeyManager.getTokens(reqApiKey);
+            if (freshTokens && freshTokens.accessToken) {
+                userTokens.accessToken = freshTokens.accessToken;
+                if (freshTokens.refreshToken) userTokens.refreshToken = freshTokens.refreshToken;
+            }
+        }
+
         const { accessToken, refreshToken } = userTokens;
 
         try {
@@ -601,15 +722,17 @@ const handleAutoHistory = async (req, res) => {
                 
                 try {
                     const refreshResult = await sdk.refreshToken(refreshToken);
-                    const newAccessToken = refreshResult.data.access_token;
+                    const resData = refreshResult.data || refreshResult;
+                    const newAccessToken = resData.access_token;
+                    const newRefreshToken = resData.refresh_token;
                     
-                    // Update token yang tersimpan di apiKeyManager / tokenManager
+                    // Update & rotate token yang tersimpan di apiKeyManager / tokenManager
                     if (reqApiKey && apiKeyManager.isValid(reqApiKey)) {
-                        apiKeyManager.updateAccessToken(reqApiKey, newAccessToken);
+                        apiKeyManager.updateTokens(reqApiKey, newAccessToken, newRefreshToken);
                     } else if (isOwnerSession) {
-                        tokenManager.updateAccessToken(newAccessToken);
+                        tokenManager.updateTokens(newAccessToken, newRefreshToken);
                     }
-                    console.log('✅ Token auto-refreshed successfully!');
+                    console.log('✅ Token & Refresh Token auto-refreshed and rotated successfully!');
 
                     // Retry fetch dengan token baru
                     const user = await sdk.getMe(newAccessToken);

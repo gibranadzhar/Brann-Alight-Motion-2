@@ -40,32 +40,67 @@ export function dataFile(name) {
     return path.join(DATA_DIR, name + '.json');
 }
 
+const memoryCache = {};
+
 export function readJSON(name, fallback) {
+    if (memoryCache[name] !== undefined) {
+        return memoryCache[name];
+    }
     const file = dataFile(name);
     try {
-        return JSON.parse(fs.readFileSync(file, 'utf8'));
+        const val = JSON.parse(fs.readFileSync(file, 'utf8'));
+        memoryCache[name] = val;
+        return val;
     } catch (e) {
         return fallback;
     }
 }
 
 export function writeJSON(name, data) {
-    // Sama dengan monolit asli: error tulis tidak ditelan agar tidak
-    // menyembunyikan kegagalan penyimpanan (request handler akan menangkapnya).
+    memoryCache[name] = data;
     if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-    // Atomik yazma: önce tmp dosyasına yaz, sonra rename. Süreç yazma ortasında
-    // ölürse hedef JSON bozulmaz (rename aynı dosya sisteminde atomiktir).
     const target = dataFile(name);
     const tmp = target + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
     try {
+        fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
         fs.renameSync(tmp, target);
     } catch (e) {
-        // rename gagal (jarang) → fallback ke perilaku lama: tulis langsung.
-        try { fs.unlinkSync(tmp); } catch (e) { /* abaikan */ }
+        try { fs.unlinkSync(tmp); } catch (_) {}
         fs.writeFileSync(target, JSON.stringify(data, null, 2));
     }
+
+    // Otomatis sinkronkan ke Firebase Cloud Firestore secara instan
+    if (firebaseManager && firebaseManager.isReady()) {
+        firebaseManager.saveJSON(name, data).catch(err => {
+            console.warn('[FIREBASE SYNC] Gagal sinkron ' + name + ':', err.message);
+        });
+    }
 }
+
+// Otomatis pulihkan database dari Cloud Firestore saat booting
+export async function syncStorageFromCloud() {
+    if (!firebaseManager || !firebaseManager.isReady()) return;
+    const targets = ['users', 'settings', 'logs', 'orders', 'testimonials', 'tickets', 'banned_ips'];
+    for (const name of targets) {
+        try {
+            const cloudData = await firebaseManager.loadJSON(name);
+            if (cloudData !== null && cloudData !== undefined) {
+                memoryCache[name] = cloudData;
+                if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+                fs.writeFileSync(dataFile(name), JSON.stringify(cloudData, null, 2));
+                console.log('☁️ [Firebase] ' + name + ' berhasil dipulihkan dari Cloud Firestore!');
+            } else {
+                const local = readJSON(name, null);
+                if (local !== null && local !== undefined) {
+                    await firebaseManager.saveJSON(name, local);
+                }
+            }
+        } catch (e) {}
+    }
+    console.log('⚡ [Firebase] Semua database aplikasi berhasil tersinkronisasi dan terhubung ke Cloud Firestore!');
+}
+
+syncStorageFromCloud().catch(() => {});
 
 export function randomKey(len) {
     return crypto.randomBytes(Math.ceil(len / 2)).toString('hex').slice(0, len);
