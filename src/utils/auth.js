@@ -186,15 +186,16 @@ export function findReferralOwner(users, code) {
 
 export function sanitizeUser(u) {
     if (!u) return null;
+    const isEligible = hasApiRole(u.role);
     return {
         id: u.id,
         username: u.username,
         role: u.role,
         credits: u.credits,
-        apiKey: u.apiKey,
+        apiKey: isEligible ? (u.apiKey || '') : '',
         apiPlan: u.apiPlan || '',
         apiExpiresAt: u.apiExpiresAt || null,
-        apiActive: !!u.apiActive,
+        apiActive: isEligible ? !!u.apiActive : false,
         createdAt: u.createdAt,
         banned: !!u.banned,
         referralCode: u.referralCode || '',
@@ -276,7 +277,7 @@ export function isUnlimitedRole(role) {
 }
 
 export function hasApiRole(role) {
-    return ['premium', 'autogen', 'vip', 'owner', 'pro'].indexOf(role) !== -1;
+    return ['reseller', 'premium', 'autogen', 'vip', 'owner', 'pro'].indexOf(role) !== -1;
 }
 
 export function hasBulkRole(role) {
@@ -284,18 +285,11 @@ export function hasBulkRole(role) {
 }
 
 // Apakah user boleh pakai API Key (generate + panggil API bot).
-// Role premium/autogen/vip/owner selalu boleh. Role 'user' (gratis) boleh
-// HANYA bila maintenance.apikeyUserDisabled tidak aktif (toggle "Nonaktifkan
-// Apikey Untuk User" dalam posisi OFF).
+// HANYA akun yang memiliki role resmi/berbayar (reseller, premium, autogen, vip, owner, pro)
+// yang boleh memiliki dan menggunakan API Key. Role 'user' (gratis) TIDAK boleh.
 export function canUseApiKey(user) {
     if (!user) return false;
-    if (hasApiRole(user.role)) return true;
-    if (user.role === 'user') {
-        const settings = readJSON('settings', {});
-        const disabled = !!(settings.maintenance && settings.maintenance.apikeyUserDisabled);
-        return !disabled;
-    }
-    return false;
+    return hasApiRole(user.role);
 }
 
 export function prepareApiRole(user, previousRole) {

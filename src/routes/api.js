@@ -572,7 +572,7 @@ async function handleAPI(req, res, url) {
         const user = getSessionUser(req, res);
         if (!user) return sendJSON(res, 401, { success: false, message: 'Tidak terautentikasi.' });
         if (!canUseApiKey(user)) {
-            return sendJSON(res, 403, { success: false, message: 'Role Anda tidak memiliki akses API Key. Upgrade ke Premium atau Auto Generator.' });
+            return sendJSON(res, 403, { success: false, message: 'Role Anda tidak memiliki akses API Key. Fitur API Key hanya untuk pengguna dengan Role berbayar (Reseller, Premium, AutoGen, VIP, Owner).' });
         }
         const users = getUsers();
         const oldKey = user.apiKey || '';
